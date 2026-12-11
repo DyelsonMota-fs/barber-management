@@ -6,6 +6,8 @@ export type ServiceListItem = {
   duration_minutes: number;
   category: string;
   active: boolean;
+  photo_path: string | null;
+  photo_url: string | null;
 };
 
 export type ServiceFormValues = {
@@ -17,7 +19,7 @@ export type ServiceFormValues = {
   active: boolean;
 };
 
-export type ServiceFormField = "name" | "description" | "price" | "durationMinutes" | "category" | "active";
+export type ServiceFormField = "name" | "description" | "price" | "durationMinutes" | "category" | "active" | "photo";
 
 export type ServiceFormState =
   | { error?: string; fieldErrors?: Partial<Record<ServiceFormField, string>>; values?: ServiceFormValues }

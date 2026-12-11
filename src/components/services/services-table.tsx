@@ -106,15 +106,28 @@ export function ServicesGrid({ rows }: { rows: ServiceListItem[] }) {
               service.active ? "" : "opacity-60"
             }`}
           >
+            {service.photo_url ? (
+              <div className="-mx-5 -mt-5 mb-4 aspect-[4/3] overflow-hidden rounded-t-xl border-b border-zinc-800 bg-zinc-950">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={service.photo_url}
+                  alt={`Foto do serviço ${service.name}`}
+                  loading="lazy"
+                  className="block h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
             <div className="flex items-start justify-between gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-300">
-                <Scissors size={18} aria-hidden="true" />
-              </span>
+              {service.photo_url ? null : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-300">
+                  <Scissors size={18} aria-hidden="true" />
+                </span>
+              )}
               <span
                 className={
                   service.active
-                    ? "inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300"
-                    : "inline-flex rounded-full border border-zinc-600 bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-400"
+                    ? "ms-auto inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300"
+                    : "ms-auto inline-flex rounded-full border border-zinc-600 bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-400"
                 }
               >
                 {service.active ? "Ativo" : "Inativo"}

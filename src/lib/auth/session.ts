@@ -14,13 +14,20 @@ export type AuthProfile = {
 type SessionState = {
   userId: string;
   email: string | null;
-  profile: { full_name: string; email: string | null; role: AppRole; active: boolean } | null;
+  profile: {
+    full_name: string;
+    email: string | null;
+    role: AppRole;
+    active: boolean;
+  } | null;
 } | null;
 
 // Valida o usuário no servidor do Supabase (getUser) e é memoizado por requisição.
 const readSession = cache(async (): Promise<SessionState> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return null;
 
   const { data: profile } = await supabase
@@ -59,7 +66,9 @@ export async function requireProfile(): Promise<AuthProfile> {
   return toProfile(session);
 }
 
-export async function requirePermission(permission: Permission): Promise<AuthProfile> {
+export async function requirePermission(
+  permission: Permission,
+): Promise<AuthProfile> {
   const profile = await requireProfile();
   if (!hasPermission(profile.role, permission)) redirect("/sem-acesso");
   return profile;

@@ -36,6 +36,7 @@ export default async function EditServicePage({ params }: Props) {
           }}
           categories={categories}
           cancelHref={`/servicos/${id}`}
+          photoUrl={service.photo_url}
         />
       </div>
       <div className="mt-8">

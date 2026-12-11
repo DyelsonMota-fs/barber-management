@@ -28,7 +28,10 @@ export const STATUS_ACTION_LABELS: Record<AppointmentStatus, string> = {
   no_show: "Marcar não compareceu",
 };
 
-export function nextStatusesFor(status: AppointmentStatus, role: AppRole): AppointmentStatus[] {
+export function nextStatusesFor(
+  status: AppointmentStatus,
+  role: AppRole,
+): AppointmentStatus[] {
   return role === "admin" ? ADMIN_NEXT[status] : BARBER_NEXT[status];
 }
 

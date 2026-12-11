@@ -23,7 +23,11 @@ export function AppShell({ children, user, role, notifications }: Props) {
       <Sidebar role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header user={user} role={role} notifications={notifications} />
-        <main id="conteudo" tabIndex={-1} className="min-w-0 flex-1 p-4 focus:outline-none md:p-8">
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className="min-w-0 flex-1 p-4 focus:outline-none md:p-8"
+        >
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>

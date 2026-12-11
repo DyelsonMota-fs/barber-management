@@ -5,7 +5,11 @@ import { type AppNotification, NotificationsMenu } from "./notifications-menu";
 import { type CurrentUser, UserBadge } from "./user-badge";
 import type { AppRole } from "@/types/database";
 
-type Props = { user: CurrentUser; role: AppRole; notifications?: AppNotification[] };
+type Props = {
+  user: CurrentUser;
+  role: AppRole;
+  notifications?: AppNotification[];
+};
 
 export function Header({ user, role, notifications }: Props) {
   return (

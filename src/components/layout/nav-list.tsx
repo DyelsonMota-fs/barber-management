@@ -29,7 +29,10 @@ export function NavList({ role, onNavigate }: Props) {
                 }`}
               >
                 {active && (
-                  <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-amber-400" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-amber-400"
+                  />
                 )}
                 <Icon size={18} aria-hidden="true" className="shrink-0" />
                 {label}

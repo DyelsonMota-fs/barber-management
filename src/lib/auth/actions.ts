@@ -15,7 +15,10 @@ function readText(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export async function signInAction(_previous: FormState, formData: FormData): Promise<FormState> {
+export async function signInAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const email = readText(formData, "email");
   const password = formData.get("password");
 
@@ -32,7 +35,10 @@ export async function signInAction(_previous: FormState, formData: FormData): Pr
 }
 
 // Cria a conta de cliente. O perfil "client" é definido pelo trigger handle_new_user a partir de account_type.
-export async function signUpAction(_previous: FormState, formData: FormData): Promise<FormState> {
+export async function signUpAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const parsed = parseSignUpForm(formData);
   if (!parsed.ok) return { error: parsed.error };
   const { fullName, email, phone, password } = parsed.data;
@@ -50,7 +56,11 @@ export async function signUpAction(_previous: FormState, formData: FormData): Pr
 
   // E-mails já cadastrados recebem a mesma resposta, para não revelar quais contas existem.
   if (error && error.code !== "user_already_exists") {
-    console.error("Falha no cadastro de cliente", { code: error.code, status: error.status, message: error.message });
+    console.error("Falha no cadastro de cliente", {
+      code: error.code,
+      status: error.status,
+      message: error.message,
+    });
     return { error: signUpErrorMessage(error.code) };
   }
 
@@ -74,14 +84,16 @@ function signUpErrorMessage(code: string | undefined): string {
   }
 }
 
-
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
 }
 
-export async function requestPasswordResetAction(_previous: FormState, formData: FormData): Promise<FormState> {
+export async function requestPasswordResetAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const email = readText(formData, "email");
   if (!email) return { error: "Informe seu e-mail." };
 
@@ -95,21 +107,31 @@ export async function requestPasswordResetAction(_previous: FormState, formData:
   redirect("/recuperar-senha?enviado=1");
 }
 
-export async function updatePasswordAction(_previous: FormState, formData: FormData): Promise<FormState> {
+export async function updatePasswordAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const password = formData.get("password");
   const confirmation = formData.get("confirmation");
 
   if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-    return { error: `A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` };
+    return {
+      error: `A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+    };
   }
   if (password !== confirmation) return { error: "As senhas não coincidem." };
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: "Não foi possível atualizar a senha. Solicite um novo link." };
+  if (error)
+    return {
+      error: "Não foi possível atualizar a senha. Solicite um novo link.",
+    };
 
   const profile = await getCurrentProfile();
   redirect(homePathForRole(profile?.role));

@@ -8,7 +8,9 @@ export function Brand() {
       </div>
       <div className="leading-tight">
         <p className="font-semibold tracking-wide text-zinc-100">JR&apos;S</p>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">Barber</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+          Barber
+        </p>
       </div>
     </div>
   );

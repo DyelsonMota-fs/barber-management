@@ -3,7 +3,10 @@ import { AppointmentForm } from "@/components/appointments/appointment-form";
 import { PageHeading } from "@/components/page-heading";
 import { updateAppointmentAction } from "@/lib/appointments/actions";
 import { localTimeKey } from "@/lib/appointments/local-time";
-import { getAppointmentDetail, getAppointmentFormOptions } from "@/lib/appointments/queries";
+import {
+  getAppointmentDetail,
+  getAppointmentFormOptions,
+} from "@/lib/appointments/queries";
 import { isEditable } from "@/lib/appointments/status";
 import { requirePermission } from "@/lib/auth/session";
 import { getBusinessTimeZone } from "@/lib/client-portal/queries";
@@ -29,7 +32,11 @@ export default async function EditAppointmentPage({ params }: Props) {
 
   return (
     <>
-      <PageHeading eyebrow="Operação" title="Editar agendamento" description="Alterações geram registro no histórico." />
+      <PageHeading
+        eyebrow="Operação"
+        title="Editar agendamento"
+        description="Alterações geram registro no histórico."
+      />
       <div className="max-w-3xl">
         <AppointmentForm
           mode="edit"

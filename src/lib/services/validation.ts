@@ -1,3 +1,4 @@
+import { readImageField, validateImageFile } from "@/lib/media/image";
 import type { ServiceFormField, ServiceFormValues } from "./types";
 
 export const MIN_DURATION_MINUTES = 5;
@@ -33,6 +34,7 @@ export type ParsedServiceForm =
         durationMinutes: number;
         category: string;
         active: boolean;
+        photo: File | null;
       };
     }
   | {
@@ -81,6 +83,10 @@ export function parseServiceForm(formData: FormData): ParsedServiceForm {
     errors.category = "Informe uma categoria entre 2 e 60 caracteres.";
   }
 
+  const photo = readImageField(formData, "photo");
+  const photoError = photo ? validateImageFile(photo) : null;
+  if (photoError) errors.photo = photoError;
+
   if (Object.keys(errors).length > 0 || price === null) return { ok: false, errors, values };
 
   return {
@@ -93,6 +99,7 @@ export function parseServiceForm(formData: FormData): ParsedServiceForm {
       durationMinutes,
       category: values.category,
       active: values.active,
+      photo,
     },
   };
 }

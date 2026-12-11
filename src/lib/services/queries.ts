@@ -1,8 +1,16 @@
+import { SERVICE_PHOTO_BUCKET, getImageUrl } from "@/lib/media/image";
 import { createClient } from "@/lib/supabase/server";
 import { SERVICES_PAGE_SIZE, type ServiceFilters } from "./filters";
 import type { ServiceBarberLink, ServiceDetail, ServiceListItem } from "./types";
 
-const LIST_COLUMNS = "id, name, description, price, duration_minutes, category, active";
+const LIST_COLUMNS = "id, name, description, price, duration_minutes, category, active, photo_path";
+
+function withPhotoUrl<T extends { photo_path: string | null }>(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  row: T,
+): T & { photo_url: string | null } {
+  return { ...row, photo_url: getImageUrl(supabase, SERVICE_PHOTO_BUCKET, row.photo_path) };
+}
 
 // Sem o tipo Database genérico, o PostgREST infere o join como array; em runtime é objeto (muitos-para-um).
 function toBarberLinks(value: ServiceBarberLink | ServiceBarberLink[] | null): ServiceBarberLink[] {
@@ -29,7 +37,7 @@ export async function listServices(filters: ServiceFilters) {
 
   const total = count ?? 0;
   return {
-    rows: (data ?? []) as ServiceListItem[],
+    rows: ((data ?? []) as Omit<ServiceListItem, "photo_url">[]).map((row) => withPhotoUrl(supabase, row)),
     total,
     pageCount: Math.max(1, Math.ceil(total / SERVICES_PAGE_SIZE)),
   };
@@ -65,7 +73,7 @@ export async function getServiceDetail(id: string): Promise<ServiceDetail | null
     .filter((link) => link.active)
     .flatMap((link) => toBarberLinks(link.barbers));
   return {
-    ...service,
+    ...withPhotoUrl(supabase, service),
     barbers: barbers.sort((a, b) => a.display_name.localeCompare(b.display_name)),
     completed_count: count ?? 0,
   };

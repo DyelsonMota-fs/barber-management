@@ -4,22 +4,30 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, formatTime } from "@/lib/client-portal/format";
 import type { SlotsState } from "@/lib/client-portal/types";
+import { parsePublicProductLines } from "@/lib/products/validation";
 import { PUBLIC_TIME_ZONE } from "./queries";
-import { parsePublicBookingInput, parsePublicSlotQuery, readText } from "./validation";
+import {
+  parsePublicBookingInput,
+  parsePublicSlotQuery,
+  readText,
+} from "./validation";
 
 // Códigos lançados pelas RPCs públicas com mensagens pensadas para o visitante.
 // P0001: sem horário livre; P0002: dados inválidos; P0003: limite de tentativas.
 const USER_FACING_ERROR_CODES = new Set(["P0001", "P0002", "P0003"]);
-const GENERIC_ERROR = "Não foi possível concluir o agendamento. Tente novamente.";
+const GENERIC_ERROR =
+  "Não foi possível concluir o agendamento. Tente novamente.";
 
 export type PublicConfirmation = {
   serviceName: string;
   barberName: string;
   whenLabel: string;
   price: number;
+  productsTotal: number;
 };
 
-export type PublicBookingState = { error?: string; confirmation?: PublicConfirmation } | undefined;
+export type PublicBookingState =
+  { error?: string; confirmation?: PublicConfirmation } | undefined;
 
 type SlotRow = { slot_start: string; barber_id: string };
 
@@ -28,10 +36,13 @@ type BookingRow = {
   barber_name: string;
   start_at: string;
   price: number | string;
+  products_total?: number | string | null;
 };
 
 function errorMessage(error: { code?: string; message: string }): string {
-  return USER_FACING_ERROR_CODES.has(error.code ?? "") ? error.message : GENERIC_ERROR;
+  return USER_FACING_ERROR_CODES.has(error.code ?? "")
+    ? error.message
+    : GENERIC_ERROR;
 }
 
 async function clientIp(): Promise<string> {
@@ -64,7 +75,10 @@ export async function loadPublicSlotsAction(input: {
       seen.add(row.slot_start);
       return true;
     })
-    .map((row) => ({ startAt: row.slot_start, label: formatTime(row.slot_start, PUBLIC_TIME_ZONE) }));
+    .map((row) => ({
+      startAt: row.slot_start,
+      label: formatTime(row.slot_start, PUBLIC_TIME_ZONE),
+    }));
 
   return { slots };
 }
@@ -87,6 +101,9 @@ export async function createPublicBookingAction(
   });
   if (!parsed.ok) return { error: parsed.error };
 
+  const products = parsePublicProductLines(readText(formData, "products"));
+  if (!products.ok) return { error: products.error };
+
   const input = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("public_create_booking", {
@@ -98,6 +115,7 @@ export async function createPublicBookingAction(
     p_email: input.email,
     p_notes: input.notes,
     p_client_ip: await clientIp(),
+    p_products: products.lines,
   });
   if (error) return { error: errorMessage(error) };
 
@@ -110,6 +128,7 @@ export async function createPublicBookingAction(
       barberName: row.barber_name,
       whenLabel: formatDateTime(row.start_at, PUBLIC_TIME_ZONE),
       price: Number(row.price),
+      productsTotal: Number(row.products_total ?? 0),
     },
   };
 }

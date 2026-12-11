@@ -2,6 +2,7 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   LayoutDashboard,
+  Package,
   Percent,
   Scissors,
   Settings,
@@ -22,16 +23,72 @@ export type NavItem = {
 };
 
 export const navItems: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard:view" },
-  { href: "/agendamentos", label: "Agendamentos", icon: CalendarDays, permission: "appointments:view" },
-  { href: "/clientes", label: "Clientes", icon: Users, permission: "clients:view" },
-  { href: "/servicos", label: "Serviços", icon: Scissors, permission: "services:view" },
-  { href: "/barbeiros", label: "Barbeiros", icon: UserRound, permission: "barbers:view" },
-  { href: "/financeiro", label: "Financeiro", icon: Wallet, permission: "finance:view" },
-  { href: "/comissoes", label: "Comissões", icon: Percent, permission: "commissions:view" },
-  { href: "/relatorios", label: "Relatórios", icon: ChartNoAxesCombined, permission: "reports:view" },
-  { href: "/users", label: "Usuários", icon: UsersRound, permission: "users:manage" },
-  { href: "/configuracoes", label: "Configurações", icon: Settings, permission: "settings:manage" },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    permission: "dashboard:view",
+  },
+  {
+    href: "/agendamentos",
+    label: "Agendamentos",
+    icon: CalendarDays,
+    permission: "appointments:view",
+  },
+  {
+    href: "/clientes",
+    label: "Clientes",
+    icon: Users,
+    permission: "clients:view",
+  },
+  {
+    href: "/servicos",
+    label: "Serviços",
+    icon: Scissors,
+    permission: "services:view",
+  },
+  {
+    href: "/produtos",
+    label: "Produtos",
+    icon: Package,
+    permission: "products:view",
+  },
+  {
+    href: "/barbeiros",
+    label: "Barbeiros",
+    icon: UserRound,
+    permission: "barbers:view",
+  },
+  {
+    href: "/financeiro",
+    label: "Financeiro",
+    icon: Wallet,
+    permission: "finance:view",
+  },
+  {
+    href: "/comissoes",
+    label: "Comissões",
+    icon: Percent,
+    permission: "commissions:view",
+  },
+  {
+    href: "/relatorios",
+    label: "Relatórios",
+    icon: ChartNoAxesCombined,
+    permission: "reports:view",
+  },
+  {
+    href: "/users",
+    label: "Usuários",
+    icon: UsersRound,
+    permission: "users:manage",
+  },
+  {
+    href: "/configuracoes",
+    label: "Configurações",
+    icon: Settings,
+    permission: "settings:manage",
+  },
 ];
 
 export function getNavItemsForRole(role: AppRole): NavItem[] {

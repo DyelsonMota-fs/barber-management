@@ -8,6 +8,7 @@ export type BookingService = {
   description: string | null;
   price: number;
   durationMinutes: number;
+  photoUrl: string | null;
 };
 
 export type BookingCatalog = {

@@ -11,6 +11,11 @@ export function homePathForRole(role: AppRole | null | undefined): string {
 // Aceita apenas caminhos internos, evitando redirecionamento para domínios externos (open redirect).
 export function safeNextPath(value: unknown, fallback = DEFAULT_PATH): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\")
+  )
+    return fallback;
   return value;
 }

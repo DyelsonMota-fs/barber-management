@@ -9,7 +9,10 @@ import { localTimeKey } from "@/lib/appointments/local-time";
 
 export default async function NewAppointmentPage() {
   await requirePermission("appointments:manage");
-  const [options, timeZone] = await Promise.all([getAppointmentFormOptions(), getBusinessTimeZone()]);
+  const [options, timeZone] = await Promise.all([
+    getAppointmentFormOptions(),
+    getBusinessTimeZone(),
+  ]);
   const now = new Date();
 
   return (

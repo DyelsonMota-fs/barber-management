@@ -9,6 +9,9 @@ export type Permission =
   | "clients:manage"
   | "services:view"
   | "services:manage"
+  | "products:view"
+  | "products:manage"
+  | "products:link"
   | "barbers:view"
   | "barbers:manage"
   | "payments:register"
@@ -40,6 +43,9 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "clients:manage",
     "services:view",
     "services:manage",
+    "products:view",
+    "products:manage",
+    "products:link",
     "barbers:view",
     "barbers:manage",
     "payments:register",
@@ -50,7 +56,14 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "settings:manage",
     "users:manage",
   ],
-  barber: ["dashboard:view", "appointments:view", "appointments:update_status", "commissions:view"],
+  barber: [
+    "dashboard:view",
+    "appointments:view",
+    "appointments:update_status",
+    "products:view",
+    "products:link",
+    "commissions:view",
+  ],
   client: ["client_portal:use"],
 };
 

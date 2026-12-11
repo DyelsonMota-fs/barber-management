@@ -76,12 +76,14 @@ export async function listAppointments(
   return ((data ?? []) as AppointmentRow[]).map(mapRow);
 }
 
-export async function getAppointmentDetail(id: string): Promise<AppointmentDetail | null> {
+export async function getAppointmentDetail(
+  id: string,
+): Promise<AppointmentDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("appointments")
     .select(
-      `${LIST_COLUMNS}, duration_snapshot_minutes, booking_source, cancel_reason, created_at, updated_at, created_by, updated_by`,
+      `${LIST_COLUMNS}, duration_snapshot_minutes, booking_source, cancel_reason, created_at, updated_at, created_by, updated_by, products_total`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -99,7 +101,36 @@ export async function getAppointmentDetail(id: string): Promise<AppointmentDetai
     updated_at: string;
     created_by: string | null;
     updated_by: string | null;
+    products_total: number | string;
   };
+
+  const { data: productRows } = await supabase
+    .from("appointment_products")
+    .select(
+      "id, product_id, product_name_snapshot, unit_price_snapshot, quantity",
+    )
+    .eq("appointment_id", id)
+    .order("created_at", { ascending: true });
+
+  const products = (
+    (productRows ?? []) as {
+      id: string;
+      product_id: string;
+      product_name_snapshot: string;
+      unit_price_snapshot: number | string;
+      quantity: number;
+    }[]
+  ).map((item) => {
+    const unitPrice = Number(item.unit_price_snapshot);
+    return {
+      id: item.id,
+      productId: item.product_id,
+      name: item.product_name_snapshot,
+      unitPrice,
+      quantity: item.quantity,
+      total: Math.round(unitPrice * item.quantity * 100) / 100,
+    };
+  });
 
   const { data: historyRows } = await supabase
     .from("appointment_history")
@@ -119,9 +150,11 @@ export async function getAppointmentDetail(id: string): Promise<AppointmentDetai
 
   const actorIds = [
     ...new Set(
-      [...history.map((item) => item.actor_id), row.created_by, row.updated_by].filter(
-        (value): value is string => !!value,
-      ),
+      [
+        ...history.map((item) => item.actor_id),
+        row.created_by,
+        row.updated_by,
+      ].filter((value): value is string => !!value),
     ),
   ];
   const actorNames = await profileNames(actorIds);
@@ -132,9 +165,15 @@ export async function getAppointmentDetail(id: string): Promise<AppointmentDetai
     bookingSource: row.booking_source,
     cancelReason: row.cancel_reason,
     createdAt: row.created_at,
-    createdByName: row.created_by ? (actorNames.get(row.created_by) ?? null) : null,
+    createdByName: row.created_by
+      ? (actorNames.get(row.created_by) ?? null)
+      : null,
     updatedAt: row.updated_at,
-    updatedByName: row.updated_by ? (actorNames.get(row.updated_by) ?? null) : null,
+    updatedByName: row.updated_by
+      ? (actorNames.get(row.updated_by) ?? null)
+      : null,
+    productsTotal: Number(row.products_total),
+    products,
     history: history.map((item) => ({
       id: item.id,
       createdAt: item.created_at,
@@ -151,7 +190,10 @@ async function profileNames(ids: string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (ids.length === 0) return names;
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, full_name")
+    .in("id", ids);
   for (const profile of (data ?? []) as { id: string; full_name: string }[]) {
     names.set(profile.id, profile.full_name || "Usuário");
   }
@@ -161,28 +203,53 @@ async function profileNames(ids: string[]): Promise<Map<string, string>> {
 export async function getAppointmentFormOptions(): Promise<AppointmentFormOptions> {
   const supabase = await createClient();
   const [clients, barbers, services] = await Promise.all([
-    supabase.from("clients").select("id, name, phone").eq("active", true).order("name"),
-    supabase.from("barbers").select("id, display_name").eq("active", true).order("display_name"),
-    supabase.from("services").select("id, name, price, duration_minutes").eq("active", true).order("name"),
+    supabase
+      .from("clients")
+      .select("id, name, phone")
+      .eq("active", true)
+      .order("name"),
+    supabase
+      .from("barbers")
+      .select("id, display_name")
+      .eq("active", true)
+      .order("display_name"),
+    supabase
+      .from("services")
+      .select("id, name, price, duration_minutes")
+      .eq("active", true)
+      .order("name"),
   ]);
 
   return {
-    clients: ((clients.data ?? []) as { id: string; name: string; phone: string | null }[]).map((item) => ({
+    clients: (
+      (clients.data ?? []) as {
+        id: string;
+        name: string;
+        phone: string | null;
+      }[]
+    ).map((item) => ({
       id: item.id,
       name: item.name,
       phone: item.phone,
     })),
-    barbers: ((barbers.data ?? []) as { id: string; display_name: string }[]).map((item) => ({
+    barbers: (
+      (barbers.data ?? []) as { id: string; display_name: string }[]
+    ).map((item) => ({
       id: item.id,
       name: item.display_name,
     })),
-    services: ((services.data ?? []) as { id: string; name: string; price: number | string; duration_minutes: number }[]).map(
-      (item) => ({
-        id: item.id,
-        name: item.name,
-        price: Number(item.price),
-        durationMinutes: item.duration_minutes,
-      }),
-    ),
+    services: (
+      (services.data ?? []) as {
+        id: string;
+        name: string;
+        price: number | string;
+        duration_minutes: number;
+      }[]
+    ).map((item) => ({
+      id: item.id,
+      name: item.name,
+      price: Number(item.price),
+      durationMinutes: item.duration_minutes,
+    })),
   };
 }

@@ -1,4 +1,5 @@
 import type { AppointmentStatus } from "@/types/database";
+import type { AppointmentProductLine } from "@/lib/products/types";
 
 export const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = [
   "pending",
@@ -54,16 +55,24 @@ export type AppointmentDetail = AppointmentListItem & {
   createdByName: string | null;
   updatedAt: string;
   updatedByName: string | null;
+  productsTotal: number;
+  products: AppointmentProductLine[];
   history: AppointmentHistoryItem[];
 };
 
 export type AppointmentFormOptions = {
   clients: { id: string; name: string; phone: string | null }[];
   barbers: { id: string; name: string }[];
-  services: { id: string; name: string; price: number; durationMinutes: number }[];
+  services: {
+    id: string;
+    name: string;
+    price: number;
+    durationMinutes: number;
+  }[];
 };
 
-export type AppointmentFieldName = "client_id" | "barber_id" | "service_id" | "date" | "time" | "notes";
+export type AppointmentFieldName =
+  "client_id" | "barber_id" | "service_id" | "date" | "time" | "notes";
 
 export type AppointmentFormState =
   | {

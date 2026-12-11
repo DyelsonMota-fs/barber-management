@@ -69,7 +69,7 @@ async function loadPayable(): Promise<PayableAppointment[]> {
   const { data, error } = await supabase
     .from("appointments")
     .select(
-      "id, start_at, status, price_snapshot, service_name_snapshot, clients(name)",
+      "id, start_at, status, price_snapshot, products_total, service_name_snapshot, clients(name)",
     )
     .in("status", PAYABLE_STATUSES)
     .order("start_at", { ascending: false })
@@ -84,6 +84,7 @@ async function loadPayable(): Promise<PayableAppointment[]> {
     start_at: string;
     status: PayableAppointment["status"];
     price_snapshot: number | string;
+    products_total: number | string;
     service_name_snapshot: string;
     clients: Joined<{ name: string }>;
   }[];
@@ -112,7 +113,8 @@ async function loadPayable(): Promise<PayableAppointment[]> {
 
   return rows
     .map((row) => {
-      const price = Number(row.price_snapshot);
+      // Total a cobrar: serviço + produtos vinculados, igual ao total usado por register_payments.
+      const price = Number(row.price_snapshot) + Number(row.products_total);
       const paid = paidByAppointment.get(row.id) ?? 0;
       return {
         id: row.id,

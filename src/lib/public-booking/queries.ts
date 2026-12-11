@@ -2,6 +2,8 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getBarberPhotoUrl } from "@/lib/barbers/photo";
 import type { BookingCatalog } from "@/lib/client-portal/types";
+import { PRODUCT_PHOTO_BUCKET, SERVICE_PHOTO_BUCKET, getImageUrl } from "@/lib/media/image";
+import type { PublicProduct } from "@/lib/products/types";
 
 // O anon não tem permissão de leitura em business_settings; o fuso padrão do projeto é usado na página pública.
 export const PUBLIC_TIME_ZONE = "America/Recife";
@@ -30,7 +32,7 @@ async function fetchPublicCatalog(): Promise<BookingCatalog> {
       .order("display_name"),
     supabase
       .from("services")
-      .select("id, name, description, price, duration_minutes")
+      .select("id, name, description, price, duration_minutes, photo_path")
       .eq("active", true)
       .order("name"),
     supabase
@@ -57,6 +59,7 @@ async function fetchPublicCatalog(): Promise<BookingCatalog> {
       description: row.description,
       price: Number(row.price),
       durationMinutes: row.duration_minutes,
+      photoUrl: getImageUrl(supabase, SERVICE_PHOTO_BUCKET, row.photo_path),
     })),
     offers: (offers.data ?? []).map((row) => ({
       barberId: row.barber_id,
@@ -74,6 +77,30 @@ export const getPublicCatalog = unstable_cache(
     revalidate: PUBLIC_CATALOG_TTL_SECONDS,
   },
 );
+
+// Sem cache: o estoque muda a cada venda, então a lista é lida a cada visita.
+export async function getPublicProducts(): Promise<PublicProduct[]> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.rpc("public_list_products");
+  if (error) {
+    console.error("Falha ao carregar produtos da reserva pública", error);
+    return [];
+  }
+  const rows = (data ?? []) as {
+    id: string;
+    name: string;
+    price: number | string;
+    stock_quantity: number;
+    photo_path: string | null;
+  }[];
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    price: Number(row.price),
+    stockQuantity: row.stock_quantity,
+    photoUrl: getImageUrl(supabase, PRODUCT_PHOTO_BUCKET, row.photo_path),
+  }));
+}
 
 export function revalidatePublicCatalog(): void {
   revalidateTag(PUBLIC_CATALOG_TAG);

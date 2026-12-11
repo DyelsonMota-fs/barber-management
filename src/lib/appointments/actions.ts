@@ -34,13 +34,22 @@ function revalidateAgenda(id?: string) {
 
 type SaveOutcome = { id: string } | { state: AppointmentFormState };
 
-async function saveAppointment(appointmentId: string | null, formData: FormData): Promise<SaveOutcome> {
+async function saveAppointment(
+  appointmentId: string | null,
+  formData: FormData,
+): Promise<SaveOutcome> {
   await requirePermission("appointments:manage");
   const timeZone = await getBusinessTimeZone();
 
   const parsed = parseAppointmentForm(formData, timeZone);
   if (!parsed.ok) {
-    return { state: { error: "Revise os campos destacados.", fieldErrors: parsed.errors, values: parsed.values } };
+    return {
+      state: {
+        error: "Revise os campos destacados.",
+        fieldErrors: parsed.errors,
+        values: parsed.values,
+      },
+    };
   }
 
   const supabase = await createClient();
@@ -82,11 +91,14 @@ export async function updateAppointmentAction(
 }
 
 // Usada como action de formulário simples; o servidor decide o que o perfil pode fazer (set_appointment_status).
-export async function setAppointmentStatusAction(formData: FormData): Promise<void> {
+export async function setAppointmentStatusAction(
+  formData: FormData,
+): Promise<void> {
   await requirePermission("appointments:update_status");
 
   const parsed = parseStatusForm(formData);
-  if (!parsed || !isAppointmentStatus(parsed.status)) redirect("/agendamentos?erro=status");
+  if (!parsed || !isAppointmentStatus(parsed.status))
+    redirect("/agendamentos?erro=status");
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_appointment_status", {
@@ -97,7 +109,12 @@ export async function setAppointmentStatusAction(formData: FormData): Promise<vo
 
   if (error) {
     console.error("Falha ao alterar status do agendamento", error);
-    const reason = error.code === "P0001" ? "transicao" : error.code === "42501" ? "permissao" : "status";
+    const reason =
+      error.code === "P0001"
+        ? "transicao"
+        : error.code === "42501"
+          ? "permissao"
+          : "status";
     redirect(`/agendamentos/${parsed.appointmentId}?erro=${reason}`);
   }
 

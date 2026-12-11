@@ -165,6 +165,75 @@ test("barbeiro lê somente os próprios agendamentos e não altera os de outro",
   assert.equal(payout?.code, "42501", "barbeiro A registrou repasse");
 });
 
+test("produto vinculado baixa estoque, compõe o total e gera comissão ao quitar o atendimento", async () => {
+  const barber = (await db.query(
+    "insert into public.barbers (display_name, active) values ('Barbeiro Produto', true) returning id"
+  )).rows[0].id;
+  const service = (await db.query(
+    "insert into public.services (name, price, duration_minutes, active) values ('Barba', 50, 30, true) returning id"
+  )).rows[0].id;
+  const client = (await db.query("insert into public.clients (name, phone) values ('Cliente Prod', '81977770002') returning id")).rows[0].id;
+  const product = (await db.query(
+    "insert into public.products (name, price, stock_quantity) values ('Pomada', 20, 5) returning id"
+  )).rows[0].id;
+  await db.query("update public.business_settings set default_product_commission_percentage = 10");
+  const appointment = (await db.query(
+    `insert into public.appointments (client_id, barber_id, service_id, start_at, end_at,
+       service_name_snapshot, price_snapshot, duration_snapshot_minutes)
+     values ($1, $2, $3, now() + interval '5 days', now() + interval '5 days 30 minutes', 'Barba', 50, 30)
+     returning id`,
+    [client, barber, service]
+  )).rows[0].id;
+
+  const stock = async () => (await db.query("select stock_quantity from public.products where id = $1", [product])).rows[0].stock_quantity;
+  const total = async () => (await db.query("select products_total from public.appointments where id = $1", [appointment])).rows[0].products_total;
+
+  const line = (await db.query(
+    `insert into public.appointment_products (appointment_id, product_id, product_name_snapshot, unit_price_snapshot, quantity)
+     values ($1, $2, 'Pomada', 20, 2) returning id`,
+    [appointment, product]
+  )).rows[0].id;
+  assert.equal(await stock(), 3, "estoque não foi baixado ao vincular");
+  assert.equal(Number(await total()), 40, "total do atendimento não incluiu o produto");
+
+  const tooMany = await errorOf(() => db.query(
+    `insert into public.appointment_products (appointment_id, product_id, product_name_snapshot, unit_price_snapshot, quantity)
+     values ($1, $2, 'Pomada', 20, 4)`,
+    [appointment, product]
+  ));
+  assert.match(tooMany?.message ?? "", /Estoque insuficiente/, "vinculou além do estoque disponível");
+
+  await db.query("delete from public.appointment_products where id = $1", [line]);
+  assert.equal(await stock(), 5, "estoque não foi devolvido ao remover o produto");
+  assert.equal(Number(await total()), 0, "total não voltou a zero ao remover o produto");
+
+  await db.query(
+    `insert into public.appointment_products (appointment_id, product_id, product_name_snapshot, unit_price_snapshot, quantity)
+     values ($1, $2, 'Pomada', 20, 2)`,
+    [appointment, product]
+  );
+  await db.query("update public.appointments set status = 'cancelled' where id = $1", [appointment]);
+  assert.equal(await stock(), 5, "cancelar o atendimento não devolveu o estoque");
+
+  const reopened = await errorOf(() => db.query("update public.appointments set status = 'confirmed' where id = $1", [appointment]));
+  assert.equal(reopened, null, "reabrir o atendimento falhou");
+  assert.equal(await stock(), 3, "reabrir o atendimento não baixou o estoque novamente");
+
+  await db.query(
+    "insert into public.payments (appointment_id, method, status, amount, paid_at) values ($1, 'pix', 'paid', 90, now())",
+    [appointment]
+  );
+  await db.query("update public.appointments set status = 'completed' where id = $1", [appointment]);
+  const { rows } = await db.query(
+    "select commission_amount from public.commissions where appointment_id = $1 and status = 'pending'",
+    [appointment]
+  );
+  const pct = (await db.query("select public.resolve_commission_percentage($1, $2) as pct", [barber, service])).rows[0].pct;
+  const expected = Number((Math.round(50 * Number(pct)) / 100 + 4).toFixed(2));
+  assert.equal(rows.length, 1, "comissão não foi gerada ao quitar o atendimento");
+  assert.equal(Number(rows[0].commission_amount), expected, "comissão ignorou o percentual do produto");
+});
+
 test("usuário não promove o próprio perfil a administrador", async () => {
   const user = (await db.query("insert into auth.users (email) values ('x@t.test') returning id")).rows[0].id;
   await db.query("update public.profiles set role = 'barber', active = true where id = $1", [user]);

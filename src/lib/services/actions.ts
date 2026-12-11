@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { revalidatePublicCatalog } from "@/lib/public-booking/queries";
+import { SERVICE_PHOTO_BUCKET, removeImage, uploadImage } from "@/lib/media/image";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, parseServiceForm } from "./validation";
 import type { ServiceFormState } from "./types";
@@ -36,6 +37,20 @@ export async function createServiceAction(
     };
 
   const supabase = await createClient();
+  let photoPath: string | null = null;
+  if (parsed.data.photo) {
+    try {
+      photoPath = await uploadImage(
+        supabase,
+        SERVICE_PHOTO_BUCKET,
+        crypto.randomUUID(),
+        parsed.data.photo,
+      );
+    } catch {
+      return { error: "Não foi possível enviar a imagem. Tente novamente.", values: parsed.values };
+    }
+  }
+
   const { data: created, error } = await supabase
     .from("services")
     .insert({
@@ -45,10 +60,12 @@ export async function createServiceAction(
       duration_minutes: parsed.data.durationMinutes,
       category: parsed.data.category,
       active: parsed.data.active,
+      photo_path: photoPath,
     })
     .select("id")
     .single();
   if (error || !created) {
+    await removeImage(supabase, SERVICE_PHOTO_BUCKET, photoPath);
     return {
       error: isCheckViolation(error ?? {})
         ? "Verifique os valores informados."
@@ -88,6 +105,27 @@ export async function updateServiceAction(
     };
 
   const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("services")
+    .select("photo_path")
+    .eq("id", serviceId)
+    .maybeSingle();
+  if (!current) return { error: "Serviço não encontrado." };
+
+  let newPhotoPath: string | null = null;
+  if (parsed.data.photo) {
+    try {
+      newPhotoPath = await uploadImage(
+        supabase,
+        SERVICE_PHOTO_BUCKET,
+        serviceId,
+        parsed.data.photo,
+      );
+    } catch {
+      return { error: "Não foi possível enviar a imagem. Tente novamente.", values: parsed.values };
+    }
+  }
+
   // Alterar o preço não toca em agendamentos: o valor praticado fica gravado em appointments.price_snapshot.
   const { data: updated, error } = await supabase
     .from("services")
@@ -98,11 +136,13 @@ export async function updateServiceAction(
       duration_minutes: parsed.data.durationMinutes,
       category: parsed.data.category,
       active: parsed.data.active,
+      photo_path: newPhotoPath ?? current.photo_path,
       updated_at: new Date().toISOString(),
     })
     .eq("id", serviceId)
     .select("id");
   if (error) {
+    await removeImage(supabase, SERVICE_PHOTO_BUCKET, newPhotoPath);
     return {
       error: isCheckViolation(error)
         ? "Verifique os valores informados."
@@ -110,8 +150,12 @@ export async function updateServiceAction(
       values: parsed.values,
     };
   }
-  if (!updated || updated.length === 0)
+  if (!updated || updated.length === 0) {
+    await removeImage(supabase, SERVICE_PHOTO_BUCKET, newPhotoPath);
     return { error: "Serviço não encontrado." };
+  }
+  // A imagem anterior só sai do Storage depois que o registro já aponta para a nova.
+  if (newPhotoPath) await removeImage(supabase, SERVICE_PHOTO_BUCKET, current.photo_path);
 
   const { error: auditError } = await supabase.from("audit_logs").insert({
     actor_id: profile.id,
