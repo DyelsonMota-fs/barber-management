@@ -60,6 +60,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "dashboard:view",
     "appointments:view",
     "appointments:update_status",
+    "services:view",
     "products:view",
     "products:link",
     "commissions:view",
