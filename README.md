@@ -16,10 +16,9 @@ Starter técnico para um sistema de gestão de uma única barbearia, com múltip
 ## Instalação
 ```bash
 npm install
-cp .env.example .env.local
 ```
 
-Preencha `.env.local` com:
+Crie o arquivo `.env.local` na raiz do projeto com:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
